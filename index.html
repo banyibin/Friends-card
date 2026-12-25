@@ -70,6 +70,16 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+
+    .dragging {
+      opacity: 0.45;
+      transform: scale(0.97);
+    }
+
+    .drag-over {
+      border-color: #C084FC !important;
+      box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.28) !important;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-pink-200 selection:text-brand-ink">
@@ -85,7 +95,7 @@
             <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-brand-ink">프렌즈카드 정리함</h1>
             <span id="modeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
               <span id="modeDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span id="modeText">로컬 저장됨</span>
+              <span id="modeText">대용량 저장됨</span>
             </span>
           </div>
           <p id="headerSubtitle" class="text-xs sm:text-sm text-brand-muted truncate">캐릭터별로 프렌즈카드 사진과 코디 이름을 정리하세요</p>
@@ -124,7 +134,7 @@
           <input
             id="searchInput"
             type="search"
-            placeholder="캐릭터 이름 또는 코디(의상) 이름으로 실시간 검색..."
+            placeholder="캐릭터 이름, 코디(의상) 이름, 태그(#태그), 메모로 실시간 검색..."
             class="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-brand-bg border border-purple-100 focus:outline-none focus:ring-2 focus:ring-pink-300 text-sm text-brand-ink"
           />
           <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-muted text-sm" aria-hidden="true">🔍</span>
@@ -149,11 +159,11 @@
           <div id="searchCharsList" class="flex flex-wrap gap-2"></div>
         </div>
         <div id="searchCardsWrap" class="hidden space-y-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-brand-muted">일치하는 프렌즈카드 (코디/의상)</h2>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-brand-muted">일치하는 프렌즈카드 (코디/의상/태그)</h2>
           <div id="searchCardsList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
         </div>
         <p id="searchEmptyMsg" class="hidden text-sm text-brand-muted text-center py-4">
-          검색어와 일치하는 캐릭터나 코디가 없어요.
+          검색어와 일치하는 캐릭터나 코디, 태그가 없어요.
         </p>
       </div>
     </section>
@@ -183,9 +193,37 @@
         </button>
       </div>
 
+      <!-- 캐릭터 정렬 & 순서 편집 바 -->
+      <div id="charControlBar" class="bg-white/85 border border-purple-100 rounded-2xl p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button
+            id="charEditModeBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer bg-white text-brand-muted border-purple-100 hover:bg-purple-50"
+          >
+            순서 편집
+          </button>
+          <span id="charEditHint" class="hidden text-xs text-purple-700 font-medium">
+            드래그하거나 ←/→ 버튼으로 순서를 바꿀 수 있어요.
+          </span>
+        </div>
+
+        <select
+          id="charSortSelect"
+          aria-label="캐릭터 정렬 기준"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white border border-purple-100 text-brand-ink focus:outline-none focus:ring-2 focus:ring-purple-200 cursor-pointer"
+        >
+          <option value="custom">직접 지정순</option>
+          <option value="newest">최신 등록순</option>
+          <option value="oldest">오래된 등록순</option>
+          <option value="nameAsc">이름순 (ㄱ-ㅎ/A-Z)</option>
+          <option value="nameDesc">이름순 역순</option>
+        </select>
+      </div>
+
       <div id="characterGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
 
-      <!-- 빈 상태 (예시/샘플 버튼 없음) -->
+      <!-- 빈 상태 -->
       <div id="emptyCharactersState" class="hidden bg-white/90 border border-dashed border-purple-200 rounded-3xl p-10 sm:p-12 text-center shadow-soft">
         <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-brand-pink flex items-center justify-center text-3xl" aria-hidden="true">✨</div>
         <h3 class="text-lg font-bold text-brand-ink mb-1.5">아직 등록된 캐릭터가 없어요</h3>
@@ -238,7 +276,7 @@
         </button>
       </div>
 
-      <!-- 정렬 & 즐겨찾기 필터 -->
+      <!-- 정렬 & 즐겨찾기 필터 & 순서 편집 -->
       <div class="bg-white/85 border border-purple-100 rounded-2xl p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex items-center gap-2 flex-wrap">
           <button
@@ -248,6 +286,13 @@
           >
             ☆ 즐겨찾기만
           </button>
+          <button
+            id="cardEditModeBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer bg-white text-brand-muted border-purple-100 hover:bg-purple-50"
+          >
+            순서 편집
+          </button>
           <span id="galleryCountText" class="text-xs text-brand-muted px-2"></span>
         </div>
 
@@ -256,6 +301,7 @@
           aria-label="카드 정렬 기준"
           class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white border border-purple-100 text-brand-ink focus:outline-none focus:ring-2 focus:ring-purple-200 cursor-pointer"
         >
+          <option value="custom">직접 지정순</option>
           <option value="newest">최신순</option>
           <option value="oldest">오래된순</option>
           <option value="nameAsc">코디 이름순 (ㄱ-ㅎ/A-Z)</option>
@@ -263,7 +309,7 @@
         </select>
       </div>
 
-      <!-- 프렌즈카드 그리드 (사진 위 / 코디 이름 아래) -->
+      <!-- 프렌즈카드 그리드 (사진 위 / 코디 이름 + 메모 1줄 아래) -->
       <div id="cardGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5"></div>
 
       <!-- 카드 빈 상태 -->
@@ -294,9 +340,9 @@
 
       <div class="space-y-3 text-sm text-brand-ink leading-relaxed">
         <div class="p-3.5 rounded-2xl bg-brand-bg border border-purple-100">
-          <p class="font-bold text-purple-950 mb-1">1. 기본 저장 (localStorage)</p>
+          <p class="font-bold text-purple-950 mb-1">1. 대용량 로컬 저장 (IndexedDB)</p>
           <p class="text-brand-muted">
-            별도 설정 없이 지금 사용 중인 브라우저에 자동 저장됩니다. 새로고침해도 유지되지만, 다른 기기나 친구 브라우저와는 자동으로 이어지지 않습니다.
+            기존 localStorage(약 5MB 제한) 대신 <strong>IndexedDB</strong>를 사용하여 훨씬 많은 고화질 카드 사진을 안정적으로 저장할 수 있습니다. 새로고침해도 유지됩니다.
           </p>
         </div>
 
@@ -359,7 +405,7 @@
   </div>
 
   <!-- ===================================================== -->
-  <!-- 모달 2: 캐릭터 추가 / 수정                            -->
+  <!-- 모달 2: 캐릭터 추가 / 수정 (아이콘 기능 제거됨)        -->
   <!-- ===================================================== -->
   <div id="characterModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="characterModalTitle">
     <div class="bg-white rounded-3xl border border-purple-100 shadow-float w-full max-w-md p-6 space-y-4">
@@ -379,7 +425,7 @@
               id="characterNameInput"
               type="text"
               required
-              placeholder="예: 루미, 미라"
+              placeholder="예: 플랫"
               class="w-full px-3.5 py-2 rounded-xl bg-brand-bg border border-purple-200/80 focus:outline-none focus:ring-2 focus:ring-pink-300 text-sm"
             />
           </div>
@@ -398,13 +444,9 @@
           />
         </div>
 
-        <div id="avatarPresets" class="space-y-3 pt-1">
-          <div class="flex items-center gap-2">
-            <button type="button" id="modeInitialBtn" onclick="setCharAvatarMode('initial')" class="px-3 py-1 rounded-lg text-xs font-semibold border cursor-pointer">이니셜</button>
-            <button type="button" id="modeIconBtn" onclick="setCharAvatarMode('icon')" class="px-3 py-1 rounded-lg text-xs font-semibold border cursor-pointer">아이콘</button>
-          </div>
+        <div id="avatarPresets" class="space-y-2 pt-1">
+          <p class="text-xs font-medium text-brand-muted">이니셜 배경 색상</p>
           <div id="colorPalette" class="flex flex-wrap gap-2"></div>
-          <div id="iconPalette" class="flex flex-wrap gap-2"></div>
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
@@ -436,7 +478,7 @@
           <div id="dropZonePlaceholder" class="space-y-1.5">
             <div class="text-3xl" aria-hidden="true">🖼️</div>
             <p class="text-sm font-semibold text-brand-ink">프렌즈카드 사진을 클릭하거나 드래그하세요</p>
-            <p class="text-xs text-brand-muted">자동 리사이즈·압축되어 저장 오류가 줄어듭니다</p>
+            <p class="text-xs text-brand-muted">자동 리사이즈·압축되어 IndexedDB에 넉넉하게 저장됩니다</p>
           </div>
           <div id="cardPreviewWrap" class="hidden w-full max-h-64 flex items-center justify-center overflow-hidden rounded-xl">
             <img id="cardImagePreview" src="" alt="카드 미리보기" class="max-h-64 object-contain rounded-xl" />
@@ -449,7 +491,7 @@
             id="coordNameInput"
             type="text"
             required
-            placeholder="예: 딸기 프린세스 코디"
+            placeholder="예: 프리마지 체크 히메메"
             class="w-full px-3.5 py-2.5 rounded-xl bg-brand-bg border border-purple-200/80 focus:outline-none focus:ring-2 focus:ring-pink-300 text-sm"
           />
         </div>
@@ -551,8 +593,12 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'friends_card_organizer_clean_v1';
+      const LEGACY_STORAGE_KEY = 'friends_card_organizer_clean_v1';
       const CLOUD_CONFIG_KEY = 'friends_card_organizer_cloud_v1';
+      const IDB_NAME = 'FriendsCardOrganizerDB';
+      const IDB_VERSION = 1;
+      const IDB_STORE = 'stateStore';
+      const IDB_DATA_KEY = 'mainData';
 
       const AVATAR_COLORS = [
         { id: 'pink', cls: 'bg-pink-100 text-pink-800', hex: '#FCE7F3' },
@@ -563,26 +609,26 @@
         { id: 'lemon', cls: 'bg-amber-100 text-amber-800', hex: '#FEF3C7' },
       ];
 
-      const AVATAR_ICONS = ['🌸', '⭐', '🐰', '🐱', '💎', '🦋', '🍓', '🌙'];
-
-      // 처음부터 빈 상태로 시작 (샘플/예시 데이터 없음)
       const state = {
         characters: [],
         cards: [],
         selectedCharacterId: null,
         searchQuery: '',
         onlyFavorites: false,
-        sortBy: 'newest',
+        charSortBy: 'custom',
+        sortBy: 'custom',
+        charEditMode: false,
+        cardEditMode: false,
       };
 
       let tempCharImage = null;
       let tempCharColorId = AVATAR_COLORS[0].id;
-      let tempCharMode = 'initial';
-      let tempCharIcon = AVATAR_ICONS[0];
       let tempCardImage = null;
       let viewingCardId = null;
+      let draggedCharId = null;
+      let draggedCardId = null;
 
-      // 선택적 Firebase 상태 (기본은 로컬 모드)
+      let idbPromise = null;
       let cloudUnsubChars = null;
       let cloudUnsubCards = null;
       let cloudDb = null;
@@ -642,29 +688,101 @@
         text.textContent = label;
       }
 
-      function loadLocalState() {
+      // =====================================================
+      // IndexedDB 저장소 (기존 localStorage 대비 대용량 지원)
+      // =====================================================
+      function openIDB() {
+        if (idbPromise) return idbPromise;
+        idbPromise = new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) {
+            reject(new Error('브라우저가 IndexedDB를 지원하지 않아요.'));
+            return;
+          }
+          const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = () => reject(req.error || new Error('IndexedDB 열기 실패'));
+        });
+        return idbPromise;
+      }
+
+      function normalizeOrders() {
+        state.characters.forEach((c, idx) => {
+          if (typeof c.order !== 'number') c.order = idx;
+        });
+        const grouped = new Map();
+        state.cards.forEach((card) => {
+          const arr = grouped.get(card.characterId) || [];
+          arr.push(card);
+          grouped.set(card.characterId, arr);
+        });
+        grouped.forEach((arr) => {
+          arr.sort((a, b) => {
+            if (typeof a.order === 'number' && typeof b.order === 'number') return a.order - b.order;
+            return (b.createdAt || 0) - (a.createdAt || 0);
+          });
+          arr.forEach((card, idx) => {
+            if (typeof card.order !== 'number') card.order = idx;
+          });
+        });
+      }
+
+      async function loadState() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const parsed = JSON.parse(raw);
-          state.characters = Array.isArray(parsed.characters) ? parsed.characters : [];
-          state.cards = Array.isArray(parsed.cards) ? parsed.cards : [];
+          const db = await openIDB();
+          const data = await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(IDB_DATA_KEY);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+
+          if (data && (Array.isArray(data.characters) || Array.isArray(data.cards))) {
+            state.characters = Array.isArray(data.characters) ? data.characters : [];
+            state.cards = Array.isArray(data.cards) ? data.cards : [];
+            normalizeOrders();
+            return;
+          }
+
+          // 기존 localStorage 데이터가 있으면 자동 마이그레이션
+          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacyRaw) {
+            const parsed = JSON.parse(legacyRaw);
+            state.characters = Array.isArray(parsed.characters) ? parsed.characters : [];
+            state.cards = Array.isArray(parsed.cards) ? parsed.cards : [];
+            normalizeOrders();
+            await saveState();
+            localStorage.removeItem(LEGACY_STORAGE_KEY);
+            showToast('기존 데이터를 대용량 저장소(IndexedDB)로 옮겼어요.', 'success');
+          }
         } catch (err) {
-          console.error('로컬 저장소 로드 오류:', err);
+          console.error('데이터 로드 오류:', err);
           showToast('저장된 데이터를 불러오지 못했어요.', 'error');
         }
       }
 
-      function saveLocalState() {
+      async function saveState() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            characters: state.characters,
-            cards: state.cards,
-          }));
-          if (!cloudDb) setModeBadge('local', '로컬 저장됨');
+          const db = await openIDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put({
+              characters: state.characters,
+              cards: state.cards,
+              updatedAt: Date.now(),
+            }, IDB_DATA_KEY);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          if (!cloudDb) setModeBadge('local', '대용량 저장됨');
         } catch (err) {
-          console.error('로컬 저장 오류:', err);
-          showToast('저장 공간이 부족해요. JSON으로 백업해 주세요.', 'error');
+          console.error('IndexedDB 저장 오류:', err);
+          showToast('저장에 실패했어요. JSON으로 백업해 주세요.', 'error');
         }
       }
 
@@ -691,7 +809,7 @@
         });
       }
 
-      function compressImageFile(file, maxWidth = 800, maxHeight = 1100, quality = 0.78) {
+      function compressImageFile(file, maxWidth = 1000, maxHeight = 1400, quality = 0.82) {
         return new Promise((resolve, reject) => {
           if (!file || !file.type.startsWith('image/')) {
             reject(new Error('이미지 파일만 선택할 수 있어요.'));
@@ -724,23 +842,23 @@
         }
         const color = AVATAR_COLORS.find((c) => c.id === char.colorId) || AVATAR_COLORS[0];
         const initial = (char.name || '?').trim().slice(0, 1) || '?';
-        const content = char.avatarMode === 'icon' ? (char.icon || '🌸') : escapeHtml(initial);
-        return `<div class="w-full h-full flex items-center justify-center font-bold ${color.cls} ${sizeClass}">${content}</div>`;
+        return `<div class="w-full h-full flex items-center justify-center font-bold ${color.cls} ${sizeClass}">${escapeHtml(initial)}</div>`;
       }
 
       // =====================================================
-      // 실시간 통합 검색 (캐릭터 + 코디/의상)
+      // 실시간 통합 검색 (캐릭터 + 코디/의상 + 태그 + 메모)
       // =====================================================
       function renderSearch() {
-        const q = state.searchQuery.trim().toLowerCase();
+        const rawQ = state.searchQuery.trim().toLowerCase();
+        const q = rawQ.replace(/^#+/, '');
         const clearBtn = document.getElementById('clearSearchBtn');
         const panel = document.getElementById('searchResultsPanel');
         const summary = document.getElementById('searchSummary');
 
-        clearBtn.classList.toggle('hidden', !q);
-        summary.textContent = state.selectedCharacterId ? '전체 캐릭터·코디 검색' : '전체 검색';
+        clearBtn.classList.toggle('hidden', !rawQ);
+        summary.textContent = state.selectedCharacterId ? '전체 캐릭터·코디·태그 검색' : '전체 검색';
 
-        if (!q) {
+        if (!rawQ) {
           panel.classList.add('hidden');
           return;
         }
@@ -755,7 +873,10 @@
           const charName = (charMap.get(card.characterId)?.name || '').toLowerCase();
           const coord = (card.coordName || '').toLowerCase();
           const memo = (card.memo || '').toLowerCase();
-          const tags = (card.tags || []).some((t) => t.toLowerCase().includes(q));
+          const tags = (card.tags || []).some((t) => {
+            const cleanTag = String(t).toLowerCase().replace(/^#+/, '');
+            return cleanTag.includes(q) || ('#' + cleanTag).includes(rawQ);
+          });
           return coord.includes(q) || charName.includes(q) || memo.includes(q) || tags;
         });
 
@@ -784,6 +905,7 @@
           cardsWrap.classList.remove('hidden');
           cardsList.innerHTML = matchedCards.slice(0, 12).map((card) => {
             const charName = charMap.get(card.characterId)?.name || '';
+            const tagPreview = (card.tags || []).slice(0, 2).map((t) => `#${escapeHtml(t)}`).join(' ');
             return `
               <button
                 type="button"
@@ -793,9 +915,10 @@
                 <div class="aspect-[3/4] bg-brand-bg overflow-hidden w-full">
                   <img src="${card.imageData}" alt="${escapeHtml(card.coordName)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                 </div>
-                <div class="p-2.5">
+                <div class="p-2.5 space-y-0.5">
                   <p class="text-xs font-bold text-brand-ink truncate">${escapeHtml(card.coordName)}</p>
                   <p class="text-[11px] text-brand-muted truncate">${escapeHtml(charName)}</p>
+                  ${tagPreview ? `<p class="text-[10px] text-purple-700 truncate">${tagPreview}</p>` : ''}
                 </div>
               </button>
             `;
@@ -809,6 +932,64 @@
           'hidden',
           matchedChars.length > 0 || matchedCards.length > 0
         );
+      }
+
+      // =====================================================
+      // 정렬 & 순서 변경 헬퍼
+      // =====================================================
+      function getSortedCharacters() {
+        const list = [...state.characters];
+        list.sort((a, b) => {
+          if (state.charSortBy === 'newest') return (b.createdAt || 0) - (a.createdAt || 0);
+          if (state.charSortBy === 'oldest') return (a.createdAt || 0) - (b.createdAt || 0);
+          if (state.charSortBy === 'nameAsc') return (a.name || '').localeCompare(b.name || '', 'ko');
+          if (state.charSortBy === 'nameDesc') return (b.name || '').localeCompare(a.name || '', 'ko');
+          return (a.order ?? 0) - (b.order ?? 0);
+        });
+        return list;
+      }
+
+      function getSortedCards(charId) {
+        const list = state.cards.filter((c) => c.characterId === charId && (!state.onlyFavorites || c.favorite));
+        list.sort((a, b) => {
+          if (state.sortBy === 'newest') return (b.createdAt || 0) - (a.createdAt || 0);
+          if (state.sortBy === 'oldest') return (a.createdAt || 0) - (b.createdAt || 0);
+          if (state.sortBy === 'nameAsc') return (a.coordName || '').localeCompare(b.coordName || '', 'ko');
+          if (state.sortBy === 'nameDesc') return (b.coordName || '').localeCompare(a.coordName || '', 'ko');
+          return (a.order ?? 0) - (b.order ?? 0);
+        });
+        return list;
+      }
+
+      function moveCharacterOrder(fromId, toId) {
+        const ordered = getSortedCharacters();
+        const fromIdx = ordered.findIndex((c) => c.id === fromId);
+        const toIdx = ordered.findIndex((c) => c.id === toId);
+        if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+        const [moved] = ordered.splice(fromIdx, 1);
+        ordered.splice(toIdx, 0, moved);
+        ordered.forEach((c, idx) => { c.order = idx; });
+        state.charSortBy = 'custom';
+        document.getElementById('charSortSelect').value = 'custom';
+        saveState();
+        render();
+      }
+
+      function moveCardOrder(fromId, toId) {
+        if (!state.selectedCharacterId) return;
+        const allOrdered = state.cards
+          .filter((c) => c.characterId === state.selectedCharacterId)
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        const fromIdx = allOrdered.findIndex((c) => c.id === fromId);
+        const toIdx = allOrdered.findIndex((c) => c.id === toId);
+        if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+        const [moved] = allOrdered.splice(fromIdx, 1);
+        allOrdered.splice(toIdx, 0, moved);
+        allOrdered.forEach((c, idx) => { c.order = idx; });
+        state.sortBy = 'custom';
+        document.getElementById('sortSelect').value = 'custom';
+        saveState();
+        render();
       }
 
       // =====================================================
@@ -839,25 +1020,49 @@
         }
       }
 
+      function updateEditModeButtons() {
+        const charBtn = document.getElementById('charEditModeBtn');
+        const charHint = document.getElementById('charEditHint');
+        charBtn.className = state.charEditMode
+          ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer bg-purple-100 text-purple-950 border-purple-400'
+          : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer bg-white text-brand-muted border-purple-100 hover:bg-purple-50';
+        charBtn.textContent = state.charEditMode ? '편집 완료' : '순서 편집';
+        charHint.classList.toggle('hidden', !state.charEditMode);
+
+        const cardBtn = document.getElementById('cardEditModeBtn');
+        cardBtn.className = state.cardEditMode
+          ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer bg-purple-100 text-purple-950 border-purple-400'
+          : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer bg-white text-brand-muted border-purple-100 hover:bg-purple-50';
+        cardBtn.textContent = state.cardEditMode ? '편집 완료' : '순서 편집';
+      }
+
       function renderHomeView() {
+        updateEditModeButtons();
         const grid = document.getElementById('characterGrid');
         const empty = document.getElementById('emptyCharactersState');
+        const controlBar = document.getElementById('charControlBar');
         document.getElementById('statsBadge').textContent =
           `캐릭터 ${state.characters.length}명 · 카드 ${state.cards.length}장`;
 
         if (state.characters.length === 0) {
           grid.innerHTML = '';
           empty.classList.remove('hidden');
+          controlBar.classList.add('hidden');
           return;
         }
 
         empty.classList.add('hidden');
-        grid.innerHTML = state.characters.map((char) => {
+        controlBar.classList.remove('hidden');
+        const list = getSortedCharacters();
+
+        grid.innerHTML = list.map((char, idx) => {
           const count = state.cards.filter((c) => c.characterId === char.id).length;
           return `
             <article
-              onclick="selectCharacter('${char.id}')"
-              class="group bg-white/95 border border-purple-100 rounded-3xl p-5 shadow-soft card-lift cursor-pointer flex flex-col justify-between gap-4"
+              data-char-id="${char.id}"
+              draggable="${state.charEditMode ? 'true' : 'false'}"
+              onclick="${state.charEditMode ? '' : `selectCharacter('${char.id}')`}"
+              class="group bg-white/95 border ${state.charEditMode ? 'border-purple-300 border-dashed cursor-grab active:cursor-grabbing' : 'border-purple-100 cursor-pointer'} rounded-3xl p-5 shadow-soft card-lift flex flex-col justify-between gap-4"
             >
               <div class="flex items-start justify-between gap-2">
                 <div class="w-16 h-16 rounded-2xl overflow-hidden border border-purple-100 shadow-sm shrink-0">
@@ -872,29 +1077,63 @@
                 <h3 class="text-lg font-bold text-brand-ink group-hover:text-purple-700 transition truncate">${escapeHtml(char.name)}</h3>
                 <p class="text-sm text-brand-muted mt-1">프렌즈카드 <strong class="text-pink-600 font-semibold">${count}</strong>장</p>
               </div>
-              <div class="pt-2 border-t border-purple-50 flex items-center justify-between text-xs font-medium text-purple-700">
-                <span>카드함 열기</span>
-                <span class="group-hover:translate-x-1 transition-transform">→</span>
-              </div>
+              ${state.charEditMode ? `
+                <div class="pt-2 border-t border-purple-50 flex items-center justify-between gap-1" onclick="event.stopPropagation()">
+                  <button type="button" onclick="shiftCharacter('${char.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-3 py-1 rounded-lg text-xs font-semibold bg-brand-bg hover:bg-purple-100 disabled:opacity-30 cursor-pointer">← 앞</button>
+                  <span class="text-[11px] text-brand-muted">순서 ${idx + 1}</span>
+                  <button type="button" onclick="shiftCharacter('${char.id}', 1)" ${idx === list.length - 1 ? 'disabled' : ''} class="px-3 py-1 rounded-lg text-xs font-semibold bg-brand-bg hover:bg-purple-100 disabled:opacity-30 cursor-pointer">뒤 →</button>
+                </div>
+              ` : `
+                <div class="pt-2 border-t border-purple-50 flex items-center justify-between text-xs font-medium text-purple-700">
+                  <span>카드함 열기</span>
+                  <span class="group-hover:translate-x-1 transition-transform">→</span>
+                </div>
+              `}
             </article>
           `;
         }).join('');
+
+        if (state.charEditMode) {
+          bindCharacterDragEvents();
+        }
+      }
+
+      function bindCharacterDragEvents() {
+        document.querySelectorAll('#characterGrid [data-char-id]').forEach((el) => {
+          el.addEventListener('dragstart', () => {
+            draggedCharId = el.dataset.charId;
+            el.classList.add('dragging');
+          });
+          el.addEventListener('dragend', () => {
+            el.classList.remove('dragging');
+            document.querySelectorAll('#characterGrid .drag-over').forEach((n) => n.classList.remove('drag-over'));
+            draggedCharId = null;
+          });
+          el.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (draggedCharId && draggedCharId !== el.dataset.charId) {
+              el.classList.add('drag-over');
+            }
+          });
+          el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+          el.addEventListener('drop', (e) => {
+            e.preventDefault();
+            el.classList.remove('drag-over');
+            if (draggedCharId && draggedCharId !== el.dataset.charId) {
+              moveCharacterOrder(draggedCharId, el.dataset.charId);
+            }
+          });
+        });
       }
 
       function renderGalleryView(char) {
+        updateEditModeButtons();
         const allCards = state.cards.filter((c) => c.characterId === char.id);
         document.getElementById('selectedCharAvatar').innerHTML = renderAvatar(char, 'text-xl');
         document.getElementById('selectedCharName').textContent = char.name;
         document.getElementById('selectedCharCount').textContent = `${allCards.length}장`;
 
-        const list = allCards.filter((c) => !state.onlyFavorites || c.favorite);
-        list.sort((a, b) => {
-          if (state.sortBy === 'oldest') return (a.createdAt || 0) - (b.createdAt || 0);
-          if (state.sortBy === 'nameAsc') return (a.coordName || '').localeCompare(b.coordName || '', 'ko');
-          if (state.sortBy === 'nameDesc') return (b.coordName || '').localeCompare(a.coordName || '', 'ko');
-          return (b.createdAt || 0) - (a.createdAt || 0);
-        });
-
+        const list = getSortedCards(char.id);
         document.getElementById('galleryCountText').textContent = `표시 중 ${list.length}장`;
 
         const grid = document.getElementById('cardGrid');
@@ -912,15 +1151,18 @@
         }
 
         empty.classList.add('hidden');
-        grid.innerHTML = list.map((card) => {
+        grid.innerHTML = list.map((card, idx) => {
           const tags = (card.tags || []).slice(0, 2).map(
             (t) => `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand-lavender/75 text-purple-900">#${escapeHtml(t)}</span>`
           ).join('');
+          const memoText = (card.memo || '').trim();
 
           return `
             <article
-              onclick="openDetailCardModal('${card.id}')"
-              class="group bg-white rounded-2xl border border-purple-100 overflow-hidden shadow-soft card-lift cursor-pointer flex flex-col"
+              data-card-id="${card.id}"
+              draggable="${state.cardEditMode ? 'true' : 'false'}"
+              onclick="${state.cardEditMode ? '' : `openDetailCardModal('${card.id}')`}"
+              class="group bg-white rounded-2xl border ${state.cardEditMode ? 'border-purple-300 border-dashed cursor-grab active:cursor-grabbing' : 'border-purple-100 cursor-pointer'} overflow-hidden shadow-soft card-lift flex flex-col"
             >
               <div class="relative aspect-[3/4] bg-brand-bg overflow-hidden">
                 <img src="${card.imageData}" alt="${escapeHtml(card.coordName)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
@@ -933,13 +1175,55 @@
                   ${card.favorite ? '★' : '<span class="text-gray-400">☆</span>'}
                 </button>
               </div>
-              <div class="p-3.5 flex-1 flex flex-col justify-between gap-2 bg-white">
-                <h3 class="font-bold text-sm sm:text-[15px] text-brand-ink leading-snug line-clamp-2 text-center">${escapeHtml(card.coordName)}</h3>
-                ${tags ? `<div class="flex flex-wrap justify-center gap-1">${tags}</div>` : ''}
+              <div class="p-3.5 flex-1 flex flex-col justify-between gap-1.5 bg-white">
+                <div class="space-y-1">
+                  <h3 class="font-bold text-sm sm:text-[15px] text-brand-ink leading-snug line-clamp-2 text-center">${escapeHtml(card.coordName)}</h3>
+                  ${memoText ? `<p class="text-[11px] text-brand-muted truncate text-center" title="${escapeHtml(memoText)}">${escapeHtml(memoText)}</p>` : ''}
+                </div>
+                ${tags ? `<div class="flex flex-wrap justify-center gap-1 pt-0.5">${tags}</div>` : ''}
+                ${state.cardEditMode ? `
+                  <div class="pt-2 mt-1 border-t border-purple-50 flex items-center justify-between gap-1" onclick="event.stopPropagation()">
+                    <button type="button" onclick="shiftCard('${card.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-bg hover:bg-purple-100 disabled:opacity-30 cursor-pointer">←</button>
+                    <button type="button" onclick="openCardModal('${card.id}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-purple-700 hover:bg-purple-50 cursor-pointer">수정</button>
+                    <button type="button" onclick="shiftCard('${card.id}', 1)" ${idx === list.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-bg hover:bg-purple-100 disabled:opacity-30 cursor-pointer">→</button>
+                  </div>
+                ` : ''}
               </div>
             </article>
           `;
         }).join('');
+
+        if (state.cardEditMode) {
+          bindCardDragEvents();
+        }
+      }
+
+      function bindCardDragEvents() {
+        document.querySelectorAll('#cardGrid [data-card-id]').forEach((el) => {
+          el.addEventListener('dragstart', () => {
+            draggedCardId = el.dataset.cardId;
+            el.classList.add('dragging');
+          });
+          el.addEventListener('dragend', () => {
+            el.classList.remove('dragging');
+            document.querySelectorAll('#cardGrid .drag-over').forEach((n) => n.classList.remove('drag-over'));
+            draggedCardId = null;
+          });
+          el.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (draggedCardId && draggedCardId !== el.dataset.cardId) {
+              el.classList.add('drag-over');
+            }
+          });
+          el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+          el.addEventListener('drop', (e) => {
+            e.preventDefault();
+            el.classList.remove('drag-over');
+            if (draggedCardId && draggedCardId !== el.dataset.cardId) {
+              moveCardOrder(draggedCardId, el.dataset.cardId);
+            }
+          });
+        });
       }
 
       function updateFavFilterBtn() {
@@ -957,10 +1241,6 @@
         document.getElementById('colorPalette').innerHTML = AVATAR_COLORS.map((c) => `
           <button type="button" data-color="${c.id}" onclick="pickCharColor('${c.id}')" class="w-8 h-8 rounded-full border-2 transition cursor-pointer" style="background:${c.hex}" aria-label="${c.id} 색상"></button>
         `).join('');
-
-        document.getElementById('iconPalette').innerHTML = AVATAR_ICONS.map((icon) => `
-          <button type="button" data-icon="${icon}" onclick="pickCharIcon('${icon}')" class="w-9 h-9 rounded-xl border text-lg flex items-center justify-center transition cursor-pointer bg-brand-bg">${icon}</button>
-        `).join('');
       }
 
       function syncAvatarPresets() {
@@ -970,28 +1250,17 @@
           btn.classList.toggle('scale-110', active);
           btn.classList.toggle('border-transparent', !active);
         });
-        document.getElementById('modeInitialBtn').className =
-          `px-3 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${tempCharMode === 'initial' ? 'bg-purple-100 text-purple-950 border-purple-400' : 'bg-white text-brand-muted border-purple-100'}`;
-        document.getElementById('modeIconBtn').className =
-          `px-3 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${tempCharMode === 'icon' ? 'bg-purple-100 text-purple-950 border-purple-400' : 'bg-white text-brand-muted border-purple-100'}`;
-        document.getElementById('iconPalette').classList.toggle('opacity-40', tempCharMode !== 'icon');
-        document.querySelectorAll('#iconPalette button').forEach((btn) => {
-          const active = btn.dataset.icon === tempCharIcon;
-          btn.classList.toggle('border-purple-500', active);
-          btn.classList.toggle('bg-purple-100', active);
-          btn.classList.toggle('border-purple-100', !active);
-        });
       }
 
       function updateCharPreview() {
         const preview = document.getElementById('charPreviewAvatar');
         const presets = document.getElementById('avatarPresets');
-        const name = document.getElementById('characterNameInput').value.trim() || '캐릭터';
+        const name = document.getElementById('characterNameInput').value.trim() || '플랫';
         if (tempCharImage) {
           preview.innerHTML = `<img src="${tempCharImage}" alt="${escapeHtml(name)}" class="w-full h-full object-cover" />`;
           presets.classList.add('opacity-50');
         } else {
-          preview.innerHTML = renderAvatar({ name, colorId: tempCharColorId, avatarMode: tempCharMode, icon: tempCharIcon });
+          preview.innerHTML = renderAvatar({ name, colorId: tempCharColorId });
           presets.classList.remove('opacity-50');
         }
       }
@@ -1007,16 +1276,12 @@
           document.getElementById('characterNameInput').value = char.name;
           tempCharImage = char.imageData || null;
           tempCharColorId = char.colorId || AVATAR_COLORS[0].id;
-          tempCharMode = char.avatarMode || 'initial';
-          tempCharIcon = char.icon || AVATAR_ICONS[0];
         } else {
           document.getElementById('characterModalTitle').textContent = '캐릭터 추가';
           document.getElementById('editCharacterId').value = '';
           document.getElementById('characterNameInput').value = '';
           tempCharImage = null;
           tempCharColorId = AVATAR_COLORS[state.characters.length % AVATAR_COLORS.length].id;
-          tempCharMode = 'initial';
-          tempCharIcon = AVATAR_ICONS[state.characters.length % AVATAR_ICONS.length];
         }
         syncAvatarPresets();
         updateCharPreview();
@@ -1106,7 +1371,7 @@
           });
           if (!ok) return;
           state.cards = state.cards.filter((c) => c.id !== card.id);
-          saveLocalState();
+          await saveState();
           closeDetailCardModal();
           render();
           showToast('카드를 삭제했어요.', 'info');
@@ -1135,12 +1400,12 @@
       }
 
       // =====================================================
-      // JSON 내보내기 / 가져오기 (캐릭터 이름 기준 병합)
+      // JSON 내보내기 / 가져오기
       // =====================================================
       function exportJson() {
         const payload = {
           app: 'friends-card-organizer',
-          version: 1,
+          version: 2,
           exportedAt: new Date().toISOString(),
           characters: state.characters,
           cards: state.cards,
@@ -1182,7 +1447,7 @@
               cancelBtn.removeEventListener('click', cleanup);
             };
 
-            const onMerge = () => {
+            const onMerge = async () => {
               const idMap = new Map();
               const existingIds = new Set(state.characters.map((c) => c.id));
 
@@ -1195,7 +1460,7 @@
                   const newId = existingIds.has(c.id) ? uid() : c.id;
                   existingIds.add(newId);
                   idMap.set(c.id, newId);
-                  state.characters.push({ ...c, id: newId });
+                  state.characters.push({ ...c, id: newId, order: state.characters.length });
                 }
               }
 
@@ -1210,21 +1475,24 @@
                 if (duplicate) continue;
                 const newCardId = existingCardIds.has(card.id) ? uid() : card.id;
                 existingCardIds.add(newCardId);
-                state.cards.push({ ...card, id: newCardId, characterId: targetCharId });
+                const charCardsCount = state.cards.filter((x) => x.characterId === targetCharId).length;
+                state.cards.push({ ...card, id: newCardId, characterId: targetCharId, order: charCardsCount });
                 addedCards += 1;
               }
 
-              saveLocalState();
+              normalizeOrders();
+              await saveState();
               cleanup();
               render();
               showToast(`카드 ${addedCards}장을 기존 데이터에 합쳤어요.`, 'success');
             };
 
-            const onReplace = () => {
+            const onReplace = async () => {
               state.characters = parsed.characters;
               state.cards = parsed.cards;
               state.selectedCharacterId = null;
-              saveLocalState();
+              normalizeOrders();
+              await saveState();
               cleanup();
               render();
               showToast('백업 데이터로 덮어썼어요.', 'success');
@@ -1251,7 +1519,7 @@
         cloudDb = null;
         cloudRoom = '';
         localStorage.removeItem(CLOUD_CONFIG_KEY);
-        setModeBadge('local', '로컬 저장됨');
+        setModeBadge('local', '대용량 저장됨');
       }
 
       async function connectOptionalCloud(cfg) {
@@ -1281,9 +1549,10 @@
             (snap) => {
               const list = [];
               snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-              list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+              list.sort((a, b) => (a.order ?? a.createdAt ?? 0) - (b.order ?? b.createdAt ?? 0));
               state.characters = list;
-              saveLocalState();
+              normalizeOrders();
+              saveState();
               setModeBadge('synced', `동기화됨 (${cloudRoom})`);
               render();
             },
@@ -1299,7 +1568,8 @@
               const list = [];
               snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
               state.cards = list;
-              saveLocalState();
+              normalizeOrders();
+              saveState();
               setModeBadge('synced', `동기화됨 (${cloudRoom})`);
               render();
             },
@@ -1342,9 +1612,34 @@
         document.getElementById('openAddCharacterBtn').addEventListener('click', () => openCharacterModal());
         document.getElementById('backToCharactersBtn').addEventListener('click', () => {
           state.selectedCharacterId = null;
+          state.cardEditMode = false;
           render();
         });
         document.getElementById('openAddCardBtn').addEventListener('click', () => openCardModal());
+
+        document.getElementById('charEditModeBtn').addEventListener('click', () => {
+          state.charEditMode = !state.charEditMode;
+          if (state.charEditMode) {
+            state.charSortBy = 'custom';
+            document.getElementById('charSortSelect').value = 'custom';
+          }
+          render();
+        });
+
+        document.getElementById('charSortSelect').addEventListener('change', (e) => {
+          state.charSortBy = e.target.value;
+          if (state.charSortBy !== 'custom') state.charEditMode = false;
+          render();
+        });
+
+        document.getElementById('cardEditModeBtn').addEventListener('click', () => {
+          state.cardEditMode = !state.cardEditMode;
+          if (state.cardEditMode) {
+            state.sortBy = 'custom';
+            document.getElementById('sortSelect').value = 'custom';
+          }
+          render();
+        });
 
         document.getElementById('favFilterBtn').addEventListener('click', () => {
           state.onlyFavorites = !state.onlyFavorites;
@@ -1353,6 +1648,7 @@
         });
         document.getElementById('sortSelect').addEventListener('change', (e) => {
           state.sortBy = e.target.value;
+          if (state.sortBy !== 'custom') state.cardEditMode = false;
           render();
         });
 
@@ -1361,7 +1657,7 @@
           const file = e.target.files?.[0];
           if (!file) return;
           try {
-            tempCharImage = await compressImageFile(file, 400, 400, 0.85);
+            tempCharImage = await compressImageFile(file, 500, 500, 0.85);
             updateCharPreview();
           } catch (err) {
             showToast(err.message, 'error');
@@ -1373,7 +1669,7 @@
           updateCharPreview();
         });
 
-        document.getElementById('characterForm').addEventListener('submit', (e) => {
+        document.getElementById('characterForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           const name = document.getElementById('characterNameInput').value.trim();
           if (!name) return;
@@ -1384,8 +1680,6 @@
               char.name = name;
               char.imageData = tempCharImage;
               char.colorId = tempCharColorId;
-              char.avatarMode = tempCharMode;
-              char.icon = tempCharIcon;
             }
             showToast('캐릭터를 수정했어요.', 'success');
           } else {
@@ -1394,13 +1688,12 @@
               name,
               imageData: tempCharImage,
               colorId: tempCharColorId,
-              avatarMode: tempCharMode,
-              icon: tempCharIcon,
+              order: state.characters.length,
               createdAt: Date.now(),
             });
             showToast('새 캐릭터를 추가했어요.', 'success');
           }
-          saveLocalState();
+          await saveState();
           closeCharacterModal();
           render();
         });
@@ -1442,7 +1735,7 @@
           }
         });
 
-        document.getElementById('cardForm').addEventListener('submit', (e) => {
+        document.getElementById('cardForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           if (!state.selectedCharacterId) return;
           const coordName = document.getElementById('coordNameInput').value.trim();
@@ -1454,7 +1747,7 @@
 
           const tags = document.getElementById('cardTagsInput').value
             .split(',')
-            .map((t) => t.trim())
+            .map((t) => t.trim().replace(/^#+/, ''))
             .filter(Boolean);
           const memo = document.getElementById('cardMemoInput').value.trim();
           const favorite = document.getElementById('cardFavoriteInput').checked;
@@ -1471,6 +1764,7 @@
             }
             showToast('프렌즈카드를 수정했어요.', 'success');
           } else {
+            const charCardsCount = state.cards.filter((c) => c.characterId === state.selectedCharacterId).length;
             state.cards.push({
               id: uid(),
               characterId: state.selectedCharacterId,
@@ -1479,11 +1773,12 @@
               tags,
               memo,
               favorite,
+              order: charCardsCount,
               createdAt: Date.now(),
             });
             showToast('프렌즈카드를 추가했어요.', 'success');
           }
-          saveLocalState();
+          await saveState();
           closeCardModal();
           render();
         });
@@ -1506,7 +1801,7 @@
 
         document.getElementById('disconnectCloudBtn').addEventListener('click', () => {
           stopCloudSync();
-          showToast('로컬 저장 모드로 전환했어요.', 'info');
+          showToast('대용량 로컬 저장 모드로 전환했어요.', 'info');
         });
 
         document.addEventListener('keydown', (e) => {
@@ -1537,7 +1832,7 @@
         state.characters = state.characters.filter((c) => c.id !== charId);
         state.cards = state.cards.filter((c) => c.characterId !== charId);
         if (state.selectedCharacterId === charId) state.selectedCharacterId = null;
-        saveLocalState();
+        await saveState();
         render();
         showToast('캐릭터를 삭제했어요.', 'info');
       };
@@ -1545,19 +1840,37 @@
       window.selectCharacter = (charId) => {
         state.selectedCharacterId = charId;
         state.onlyFavorites = false;
-        state.sortBy = 'newest';
-        document.getElementById('sortSelect').value = 'newest';
+        state.cardEditMode = false;
+        state.sortBy = 'custom';
+        document.getElementById('sortSelect').value = 'custom';
         updateFavFilterBtn();
         render();
       };
 
+      window.shiftCharacter = (charId, delta) => {
+        const ordered = getSortedCharacters();
+        const idx = ordered.findIndex((c) => c.id === charId);
+        const target = ordered[idx + delta];
+        if (!target) return;
+        moveCharacterOrder(charId, target.id);
+      };
+
+      window.shiftCard = (cardId, delta) => {
+        if (!state.selectedCharacterId) return;
+        const ordered = getSortedCards(state.selectedCharacterId);
+        const idx = ordered.findIndex((c) => c.id === cardId);
+        const target = ordered[idx + delta];
+        if (!target) return;
+        moveCardOrder(cardId, target.id);
+      };
+
       window.openCardModal = openCardModal;
       window.closeCardModal = closeCardModal;
-      window.toggleFavorite = (cardId) => {
+      window.toggleFavorite = async (cardId) => {
         const card = state.cards.find((c) => c.id === cardId);
         if (!card) return;
         card.favorite = !card.favorite;
-        saveLocalState();
+        await saveState();
         render();
         if (viewingCardId === cardId) openDetailCardModal(cardId);
       };
@@ -1565,28 +1878,17 @@
       window.openDetailCardModal = openDetailCardModal;
       window.closeDetailCardModal = closeDetailCardModal;
       window.closeStorageInfoModal = closeStorageInfoModal;
-      window.setCharAvatarMode = (mode) => {
-        tempCharMode = mode;
-        syncAvatarPresets();
-        updateCharPreview();
-      };
       window.pickCharColor = (id) => {
         tempCharColorId = id;
         syncAvatarPresets();
         updateCharPreview();
       };
-      window.pickCharIcon = (icon) => {
-        tempCharMode = 'icon';
-        tempCharIcon = icon;
-        syncAvatarPresets();
-        updateCharPreview();
-      };
 
-      window.addEventListener('DOMContentLoaded', () => {
+      window.addEventListener('DOMContentLoaded', async () => {
         initAvatarPresets();
-        loadLocalState();
+        await loadState();
         bindEvents();
-        setModeBadge('local', '로컬 저장됨');
+        setModeBadge('local', '대용량 저장됨');
         render();
       });
     })();
